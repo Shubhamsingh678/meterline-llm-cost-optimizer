@@ -35,3 +35,13 @@ select {
   color: #182230;
   background-color: #ffffff;
 }
+.review-note {
+  margin-top: 12px;
+  font-size: 13px;
+  color: #8a6d3b;
+  background: #fff8e6;
+  border: 1px solid #f0dfb2;
+  padding: 10px 12px;
+  border-radius: 8px;
+  line-height: 1.5;
+}

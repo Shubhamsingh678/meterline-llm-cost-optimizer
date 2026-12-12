@@ -190,6 +190,10 @@ alert("AI successfully extracted your workload!");
   <button onClick={handleAIIntake} disabled={isExtracting}>
     {isExtracting ? "Analyzing..." : "Analyze with AI"}
   </button>
+  <p className="review-note">
+  AI-extracted values are estimates. Please review all fields
+  before calculating your costs.
+</p>
 </section>
         {/* SUMMARY CARDS */}
 
