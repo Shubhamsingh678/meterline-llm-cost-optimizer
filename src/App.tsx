@@ -1,20 +1,13 @@
 
-import { useState } from "react";
+import { useState, lazy, Suspense } from "react";
+const SavingsChart = lazy(() => import("./SavingsChart"));
 import "./App.css";
 
 import { calculateMonthlyCost } from "./utils/costCalculator";
 import { compareModels } from "./utils/modelOptimizer";
 import { calculateOptimization } from "./utils/optimizationEngine";
 
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+
 
 function App() {
   const [requests, setRequests] = useState(100000);
@@ -375,36 +368,17 @@ function App() {
               </p>
             </div>
 
-            {/* SAVINGS CHART */}
+            
 
-            <div className="chart-container">
-              <h3>Savings Breakdown</h3>
+         {/* SAVINGS CHART */}
 
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart
-                  data={[
-                    {
-                      name: "Caching",
-                      savings: optimizationResults.cacheSavings,
-                    },
-                    {
-                      name: "Batching",
-                      savings: optimizationResults.batchSavings,
-                    },
-                    {
-                      name: "Commitment",
-                      savings: optimizationResults.commitmentSavings,
-                    },
-                  ]}
-                >
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <Tooltip />
-                  <Bar dataKey="savings" fill="#7c3aed" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+<Suspense fallback={<p>Loading savings chart...</p>}>
+  <SavingsChart
+    cacheSavings={optimizationResults.cacheSavings}
+    batchSavings={optimizationResults.batchSavings}
+    commitmentSavings={optimizationResults.commitmentSavings}
+  />
+</Suspense>
 
             {/* ASSUMPTIONS */}
 
