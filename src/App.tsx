@@ -30,7 +30,41 @@ function App() {
   const [optimizationResults, setOptimizationResults] = useState<
     ReturnType<typeof calculateOptimization> | null
   >(null);
+  const [description, setDescription] = useState("");
+  const [isExtracting, setIsExtracting] = useState(false);
+async function handleAIIntake() {
+  if (!description.trim()) {
+    alert("Please describe your LLM workload first.");
+    return;
+  }
 
+  try {
+    setIsExtracting(true);
+
+    const response = await fetch("http://localhost:3000/api/intake", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ description }),
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Could not process workload.");
+    }
+
+    console.log("Extracted workload:", result.data);
+
+    alert("Workload extracted successfully! Check the browser console.");
+  } catch (error) {
+    console.error(error);
+    alert("AI extraction failed. Please try again.");
+  } finally {
+    setIsExtracting(false);
+  }
+}
   function handleCalculate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
         const numericValues = [
@@ -131,7 +165,24 @@ function App() {
             without sacrificing output quality.
           </p>
         </section>
+<section className="intro">
+  <h2>Describe your AI workload</h2>
+  <p>
+    Explain your monthly API usage in plain English. Gemini will
+    extract the workload details for you.
+  </p>
 
+  <textarea
+    value={description}
+    onChange={(e) => setDescription(e.target.value)}
+    placeholder="Example: We handle 10000 customer support requests monthly. Each request uses 800 input tokens and 300 output tokens..."
+    rows={4}
+  />
+
+  <button onClick={handleAIIntake} disabled={isExtracting}>
+    {isExtracting ? "Analyzing..." : "Analyze with AI"}
+  </button>
+</section>
         {/* SUMMARY CARDS */}
 
         <section className="stats">
