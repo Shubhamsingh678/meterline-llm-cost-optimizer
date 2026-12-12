@@ -40,6 +40,41 @@ function App() {
 
   function handleCalculate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+        const numericValues = [
+      requests,
+      inputTokens,
+      outputTokens,
+      inputPrice,
+      outputPrice,
+      repeatedPrefix,
+      batchableShare,
+    ];
+
+    if (
+      numericValues.some(
+        (value) => !Number.isFinite(value) || value < 0
+      )
+    ) {
+      alert("Please enter valid non-negative numbers in all fields.");
+      return;
+    }
+
+    if (
+      !Number.isInteger(requests) ||
+      !Number.isInteger(inputTokens) ||
+      !Number.isInteger(outputTokens)
+    ) {
+      alert("Requests and token counts must be whole numbers.");
+      return;
+    }
+
+    if (
+      repeatedPrefix > 100 ||
+      batchableShare > 100
+    ) {
+      alert("Percentages must be between 0 and 100.");
+      return;
+    }
 
     const workload = {
       requests,
