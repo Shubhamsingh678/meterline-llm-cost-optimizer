@@ -80,10 +80,12 @@ function App() {
     const cost = calculateMonthlyCost(workload);
     setMonthlyCost(cost);
 
-    setModelResults(compareModels(workload,{
-    taskType: taskType,
-    quality: quality,
-  }));
+    setModelResults(
+  compareModels(workload, {
+    taskType,
+    quality,
+  })
+);
 
     setOptimizationResults(
       calculateOptimization(workload, {
