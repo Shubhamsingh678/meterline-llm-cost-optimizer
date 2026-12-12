@@ -49,7 +49,7 @@ export async function extractWorkload(description: string) {
         properties: {
           requests: { type: "INTEGER" },
           inputTokens: { type: "INTEGER" },
-          outputTokens: { type: "INTEGER" },
+          outputTokens: 256,
           taskType: { type: "STRING" },
           quality: {
             type: "STRING",
