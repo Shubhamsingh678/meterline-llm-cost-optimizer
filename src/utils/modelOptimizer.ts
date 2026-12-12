@@ -7,6 +7,7 @@ interface Model {
   inputPrice: number;
   outputPrice: number;
 }
+
 export function compareModels(
   workload: Workload,
   criteria: {
@@ -65,13 +66,32 @@ export function compareModels(
 
   const currentCost = results[0].monthlyCost;
 
-  return results.map((model) => ({
-    ...model,
-    monthlySavings: currentCost - model.monthlyCost,
-     taskType: criteria.taskType,
-  qualityRequirement: criteria.quality,
-  recommendationNote:
-    "Cost comparison only. Test model quality on your workload before switching.",
+  return results.map((model) => {
+    const monthlySavings = currentCost - model.monthlyCost;
 
-  }));
+    let recommendationNote = "";
+
+    if (model.provider === "Custom") {
+      recommendationNote =
+        "Your current model is the baseline for comparison.";
+    } else if (monthlySavings > 0) {
+      recommendationNote =
+        "Lower estimated cost than your current model. " +
+        "Verify task quality before switching.";
+    } else if (monthlySavings < 0) {
+      recommendationNote =
+        "Higher estimated cost than your current model.";
+    } else {
+      recommendationNote =
+        "Same estimated cost as your current model.";
+    }
+
+    return {
+      ...model,
+      monthlySavings,
+      taskType: criteria.taskType,
+      qualityRequirement: criteria.quality,
+      recommendationNote,
+    };
+  });
 }
