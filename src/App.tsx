@@ -55,7 +55,15 @@ async function handleAIIntake() {
       throw new Error(result.error || "Could not process workload.");
     }
 
-    console.log("Extracted workload:", result.data);
+   setRequests(result.data.requests);
+setInputTokens(result.data.inputTokens);
+setOutputTokens(result.data.outputTokens);
+setTaskType(result.data.taskType);
+setQuality(result.data.quality);
+setRepeatedPrefix(result.data.repeatedPrefix);
+setBatchableShare(result.data.batchableShare);
+
+alert("AI successfully extracted your workload!");
 
     alert("Workload extracted successfully! Check the browser console.");
   } catch (error) {
