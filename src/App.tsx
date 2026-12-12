@@ -52,23 +52,30 @@ async function handleAIIntake() {
     const result = await response.json();
 
     if (!response.ok) {
-      throw new Error(result.error || "Could not process workload.");
+      throw new Error(
+        result.error || "Could not process workload."
+      );
     }
 
-   setRequests(result.data.requests);
-setInputTokens(result.data.inputTokens);
-setOutputTokens(result.data.outputTokens);
-setTaskType(result.data.taskType);
-setQuality(result.data.quality);
-setRepeatedPrefix(result.data.repeatedPrefix);
-setBatchableShare(result.data.batchableShare);
+    setRequests(result.data.requests);
+    setInputTokens(result.data.inputTokens);
+    setOutputTokens(result.data.outputTokens);
+    setTaskType(result.data.taskType);
+    setQuality(result.data.quality);
+    setRepeatedPrefix(result.data.repeatedPrefix);
+    setBatchableShare(result.data.batchableShare);
 
-alert("AI successfully extracted your workload!");
-
-    alert("Workload extracted successfully! Check the browser console.");
+    alert("AI successfully extracted your workload!");
   } catch (error) {
-    console.error(error);
-    alert("AI extraction failed. Please try again.");
+    console.error("AI intake error:", error);
+
+    if (error instanceof TypeError) {
+      alert("Cannot connect to the backend. Make sure the server is running.");
+    } else if (error instanceof Error) {
+      alert(error.message);
+    } else {
+      alert("AI extraction failed. Please try again.");
+    }
   } finally {
     setIsExtracting(false);
   }
