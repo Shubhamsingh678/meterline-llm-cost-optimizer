@@ -4,10 +4,18 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { extractWorkload } from "./gemini";
-
+import { rateLimit } from "express-rate-limit";
 const app = express();
 const PORT = 3000;
-
+const intakeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: "Too many requests. Please try again after 15 minutes.",
+  },
+});
 app.use(
   cors({
     origin: "http://localhost:5173",
@@ -23,7 +31,7 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
-app.post("/api/intake", async (req, res) => {
+app.post("/api/intake", intakeLimiter, async (req, res) => {
   try {
     const { description } = req.body;
 
