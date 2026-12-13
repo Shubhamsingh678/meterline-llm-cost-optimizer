@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "server": "tsx server/index.ts",
+    "server:dev": "tsx watch server/index.ts",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
@@ -18,7 +20,8 @@
     "express-rate-limit": "^8.7.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "recharts": "^3.11.3"
+    "recharts": "^3.11.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

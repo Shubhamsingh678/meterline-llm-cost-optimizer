@@ -6,3 +6,6 @@ dist/
 .env.*.local
 *.log
 .DS_Store
+
+# Local daily-spend record (never commit)
+.data/
