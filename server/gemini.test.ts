@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Replace the real Gemini SDK with a fake so no key or network is needed.
 const generateContent = vi.fn();
-vi.mock("@google/genai", () => ({
+vi.mock("@google/genai", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@google/genai")>()),
   GoogleGenAI: class {
     models = { generateContent };
   },
@@ -54,6 +55,9 @@ describe("extractWorkload", () => {
     const config = generateContent.mock.calls[0][0].config;
     expect(config.maxOutputTokens).toBe(MAX_OUTPUT_TOKENS);
     expect(config.temperature).toBe(0);
+    // Thinking must stay low, or it eats the whole token budget.
+    expect(config.thinkingConfig.thinkingLevel).toBe("LOW");
+    expect(MAX_OUTPUT_TOKENS).toBeGreaterThanOrEqual(1024);
   });
 
   it("rejects AI output that fails Zod validation (502)", async () => {
@@ -71,9 +75,15 @@ describe("extractWorkload", () => {
     await expect(extractWorkload("x")).rejects.toBeInstanceOf(UpstreamError);
   });
 
-  it("rejects an empty AI response (502)", async () => {
-    generateContent.mockResolvedValue({ text: "" });
-    await expect(extractWorkload("x")).rejects.toMatchObject({ status: 502 });
+  it("rejects an empty AI response (502) and records why", async () => {
+    generateContent.mockResolvedValue({
+      text: "",
+      candidates: [{ finishReason: "MAX_TOKENS" }],
+    });
+    await expect(extractWorkload("x")).rejects.toMatchObject({
+      status: 502,
+      message: expect.stringContaining("MAX_TOKENS"),
+    });
   });
 
   it("throws a plain error (not UpstreamError) when the API key is missing", async () => {

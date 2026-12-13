@@ -1,6 +1,6 @@
 import "dotenv/config";
 
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { workloadSchema } from "../src/utils/workloadSchema";
 import { UpstreamError } from "./errors";
 
@@ -21,9 +21,11 @@ function getClient(): GoogleGenAI {
 
 export const GEMINI_MODEL = "gemini-3.8-flash";
 
-// The JSON answer is tiny, so 256 output tokens is plenty
-// and caps how much one request can cost.
-export const MAX_OUTPUT_TOKENS = 256;
+// On Gemini 3 models, maxOutputTokens counts the model's hidden "thinking"
+// tokens PLUS the visible answer. A cap that is too small is used up by
+// thinking and the answer comes back empty. So we keep thinking LOW and
+// leave room for the short JSON answer, while still capping cost.
+export const MAX_OUTPUT_TOKENS = 1024;
 
 // Standard JSON Schema (lowercase types) for Gemini's structured output.
 export const workloadJsonSchema = {
@@ -59,6 +61,7 @@ export async function extractWorkload(description: string) {
   const ai = getClient();
 
   let text: string | undefined;
+  let finishReason: string | undefined;
 
   try {
     const response = await ai.models.generateContent({
@@ -86,11 +89,13 @@ export async function extractWorkload(description: string) {
       config: {
         temperature: 0,
         maxOutputTokens: MAX_OUTPUT_TOKENS,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         responseMimeType: "application/json",
         responseJsonSchema: workloadJsonSchema,
       },
     });
     text = response.text;
+    finishReason = response.candidates?.[0]?.finishReason;
   } catch (error) {
     // Gemini says "too many requests" with status 429: tell the user to retry.
     const status =
@@ -105,7 +110,10 @@ export async function extractWorkload(description: string) {
   }
 
   if (!text) {
-    throw new UpstreamError("Gemini returned an empty response");
+    // finishReason (for example MAX_TOKENS) tells us WHY it was empty.
+    throw new UpstreamError(
+      `Gemini returned an empty response (finishReason: ${finishReason ?? "unknown"})`
+    );
   }
 
   // Never trust AI output: parse it, then validate it with Zod.
