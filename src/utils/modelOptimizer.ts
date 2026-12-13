@@ -69,7 +69,7 @@ export function compareModels(
   return results.map((model) => {
     const monthlySavings = currentCost - model.monthlyCost;
 
-    let recommendationNote = "";
+    let recommendationNote: string;
 
     if (model.provider === "Custom") {
       recommendationNote =
