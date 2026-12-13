@@ -1,15 +1,29 @@
 import "dotenv/config";
 
 import { createApp } from "./app";
-import { extractWorkload } from "./gemini";
+import { DailyBudget } from "./budget";
+import { loadConfig } from "./config";
+import { extractWorkload, GEMINI_MODEL, MAX_OUTPUT_TOKENS } from "./gemini";
+import { FileSpendStore } from "./spendStore";
 
-const PORT = Number(process.env.PORT) || 3000;
+const config = loadConfig(process.env);
+
+const budget = new DailyBudget({
+  store: new FileSpendStore(config.spendFile),
+  capUsd: config.dailyCapUsd,
+  model: GEMINI_MODEL,
+  maxOutputTokens: MAX_OUTPUT_TOKENS,
+});
 
 const app = createApp({
   extractWorkload,
-  corsOrigin: process.env.CORS_ORIGIN || "http://localhost:5173",
+  budget,
+  corsOrigin: config.corsOrigin,
 });
 
-app.listen(PORT, () => {
-  console.log(`Backend running on port ${PORT}`);
+app.listen(config.port, () => {
+  console.log(
+    `Backend running on port ${config.port}. ` +
+      `Daily Gemini cap: $${config.dailyCapUsd} (resets 00:00 UTC).`
+  );
 });
