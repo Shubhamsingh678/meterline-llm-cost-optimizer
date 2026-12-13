@@ -1,0 +1,101 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// Replace the real Gemini SDK with a fake so no key or network is needed.
+const generateContent = vi.fn();
+vi.mock("@google/genai", () => ({
+  GoogleGenAI: class {
+    models = { generateContent };
+  },
+}));
+
+import {
+  extractWorkload,
+  MAX_OUTPUT_TOKENS,
+  workloadJsonSchema,
+} from "./gemini";
+import { UpstreamError } from "./errors";
+
+const goodJson = JSON.stringify({
+  requests: 10000,
+  inputTokens: 800,
+  outputTokens: 300,
+  taskType: "Customer support",
+  quality: "Medium",
+  repeatedPrefix: 0,
+  batchableShare: 0,
+});
+
+beforeEach(() => {
+  generateContent.mockReset();
+  process.env.GEMINI_API_KEY = "test-key";
+});
+
+describe("workloadJsonSchema", () => {
+  it("uses valid JSON-Schema types for every property", () => {
+    for (const [name, prop] of Object.entries(workloadJsonSchema.properties)) {
+      expect(typeof prop, name).toBe("object");
+      expect(prop.type, name).toMatch(/^(integer|number|string)$/);
+    }
+  });
+
+  it("requires every property", () => {
+    expect([...workloadJsonSchema.required].sort()).toEqual(
+      Object.keys(workloadJsonSchema.properties).sort()
+    );
+  });
+});
+
+describe("extractWorkload", () => {
+  it("returns validated data and caps output tokens", async () => {
+    generateContent.mockResolvedValue({ text: goodJson });
+    const result = await extractWorkload("10k support chats");
+
+    expect(result.requests).toBe(10000);
+    const config = generateContent.mock.calls[0][0].config;
+    expect(config.maxOutputTokens).toBe(MAX_OUTPUT_TOKENS);
+    expect(config.temperature).toBe(0);
+  });
+
+  it("rejects AI output that fails Zod validation (502)", async () => {
+    generateContent.mockResolvedValue({
+      text: JSON.stringify({ ...JSON.parse(goodJson), repeatedPrefix: 500 }),
+    });
+    await expect(extractWorkload("x")).rejects.toMatchObject({
+      name: "UpstreamError",
+      status: 502,
+    });
+  });
+
+  it("rejects non-JSON AI output (502)", async () => {
+    generateContent.mockResolvedValue({ text: "not json" });
+    await expect(extractWorkload("x")).rejects.toBeInstanceOf(UpstreamError);
+  });
+
+  it("rejects an empty AI response (502)", async () => {
+    generateContent.mockResolvedValue({ text: "" });
+    await expect(extractWorkload("x")).rejects.toMatchObject({ status: 502 });
+  });
+
+  it("throws a plain error (not UpstreamError) when the API key is missing", async () => {
+    vi.resetModules();
+    delete process.env.GEMINI_API_KEY;
+    const fresh = await import("./gemini");
+    const error = await fresh.extractWorkload("x").catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(UpstreamError);
+    expect(generateContent).not.toHaveBeenCalled();
+  });
+
+  it("maps a Gemini 429 to our 503", async () => {
+    generateContent.mockRejectedValue(
+      Object.assign(new Error("quota"), { status: 429 })
+    );
+    await expect(extractWorkload("x")).rejects.toMatchObject({ status: 503 });
+  });
+
+  it("maps other Gemini failures to 502", async () => {
+    generateContent.mockRejectedValue(new Error("network down"));
+    await expect(extractWorkload("x")).rejects.toMatchObject({ status: 502 });
+  });
+});

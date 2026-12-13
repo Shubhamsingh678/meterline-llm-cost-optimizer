@@ -54,10 +54,14 @@ export async function extractWorkload(description: string) {
     throw new Error("Description must contain 1–3000 characters.");
   }
 
+  // A missing API key is OUR configuration problem (HTTP 500),
+  // so this runs before the try-block that reports Gemini failures (502).
+  const ai = getClient();
+
   let text: string | undefined;
 
   try {
-    const response = await getClient().models.generateContent({
+    const response = await ai.models.generateContent({
       model: GEMINI_MODEL,
       contents: `
       Extract workload information from the user's description.
