@@ -11,18 +11,12 @@ import {
 interface SavingsChartProps {
   cacheSavings: number;
   batchSavings: number;
-  commitmentSavings: number;
 }
 
-function SavingsChart({
-  cacheSavings,
-  batchSavings,
-  commitmentSavings,
-}: SavingsChartProps) {
+function SavingsChart({ cacheSavings, batchSavings }: SavingsChartProps) {
   const data = [
     { name: "Caching", savings: cacheSavings },
     { name: "Batching", savings: batchSavings },
-    { name: "Commitment", savings: commitmentSavings },
   ];
 
   return (

@@ -416,13 +416,6 @@ async function handleAIIntake() {
             </div>
 
             <div className="stat-card">
-              <h3>Committed Capacity Savings</h3>
-              <h2>
-                ${optimizationResults.commitmentSavings.toFixed(2)}
-              </h2>
-            </div>
-
-            <div className="stat-card">
               <h3>Optimized Monthly Cost</h3>
               <h2>
                 ${optimizationResults.optimizedCost.toFixed(2)}
@@ -448,7 +441,6 @@ async function handleAIIntake() {
   <SavingsChart
     cacheSavings={optimizationResults.cacheSavings}
     batchSavings={optimizationResults.batchSavings}
-    commitmentSavings={optimizationResults.commitmentSavings}
   />
 </Suspense>
 
@@ -459,23 +451,25 @@ async function handleAIIntake() {
 
               <ul>
                 <li>
-                  Prompt caching: 50% assumed discount on eligible
-                  repeated input tokens.
+                  Prompt caching: 90% discount on the repeated share
+                  of input tokens, based on Gemini 3.8 Flash's
+                  published cached-input price.
                 </li>
                 <li>
-                  Batch processing: 30% assumed discount on the
-                  remaining batchable spend.
-                </li>
-                <li>
-                  Committed capacity: 20% discount applied to the
-                  remaining spend.
+                  Batch processing: 50% discount on the batchable
+                  share of the remaining cost, based on the published
+                  Gemini and GPT-6.2 Sol Batch API discounts.
                 </li>
               </ul>
 
               <p>
-                These are prototype assumptions, not guaranteed
-                provider discounts. Actual savings depend on provider
-                pricing and eligibility.
+                These rates come from provider pricing pages (see
+                PRICING_SOURCES.md) and are estimates, not a quote.
+                Actual savings depend on your provider, model and
+                eligibility for these programs. We found no publicly
+                documented, per-token discount for "committed
+                capacity" from these providers, so it is not included
+                here.
               </p>
             </div>
           </section>
