@@ -52,8 +52,11 @@ export class FileSpendStore extends InMemorySpendStore {
   private loading: Promise<void> | null = null;
   private writeChain: Promise<void> = Promise.resolve();
 
-  constructor(private readonly filePath: string) {
+  private readonly filePath: string;
+
+  constructor(filePath: string) {
     super();
+    this.filePath = filePath;
   }
 
   private load(): Promise<void> {

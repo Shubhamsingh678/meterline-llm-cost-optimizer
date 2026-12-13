@@ -2,7 +2,9 @@ import "dotenv/config";
 
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { workloadSchema } from "../src/utils/workloadSchema";
+import type { ValidatedWorkload } from "../src/utils/workloadSchema";
 import { UpstreamError } from "./errors";
+import type { TokenUsage } from "./pricing";
 
 // Create the Gemini client only when it is first needed.
 // This lets tests import this file without a real API key.
@@ -51,7 +53,15 @@ export const workloadJsonSchema = {
   additionalProperties: false,
 };
 
-export async function extractWorkload(description: string) {
+export interface ExtractionResult {
+  workload: ValidatedWorkload;
+  // Undefined only if Gemini did not report token counts.
+  usage?: TokenUsage;
+}
+
+export async function extractWorkload(
+  description: string
+): Promise<ExtractionResult> {
   if (!description.trim() || description.length > 3000) {
     throw new Error("Description must contain 1–3000 characters.");
   }
@@ -62,6 +72,7 @@ export async function extractWorkload(description: string) {
 
   let text: string | undefined;
   let finishReason: string | undefined;
+  let usage: TokenUsage | undefined;
 
   try {
     const response = await ai.models.generateContent({
@@ -96,6 +107,17 @@ export async function extractWorkload(description: string) {
     });
     text = response.text;
     finishReason = response.candidates?.[0]?.finishReason;
+
+    // Real token counts reported by Gemini. Thinking tokens are billed
+    // as output, so they are added to the visible answer tokens.
+    const meta = response.usageMetadata;
+    if (meta) {
+      usage = {
+        inputTokens: meta.promptTokenCount ?? 0,
+        outputTokens:
+          (meta.candidatesTokenCount ?? 0) + (meta.thoughtsTokenCount ?? 0),
+      };
+    }
   } catch (error) {
     // Gemini says "too many requests" with status 429: tell the user to retry.
     const status =
@@ -112,16 +134,19 @@ export async function extractWorkload(description: string) {
   if (!text) {
     // finishReason (for example MAX_TOKENS) tells us WHY it was empty.
     throw new UpstreamError(
-      `Gemini returned an empty response (finishReason: ${finishReason ?? "unknown"})`
+      `Gemini returned an empty response (finishReason: ${finishReason ?? "unknown"})`,
+      502,
+      { usage }
     );
   }
 
   // Never trust AI output: parse it, then validate it with Zod.
   try {
-    return workloadSchema.parse(JSON.parse(text));
+    return { workload: workloadSchema.parse(JSON.parse(text)), usage };
   } catch (error) {
     throw new UpstreamError("Gemini returned invalid workload data", 502, {
       cause: error,
+      usage,
     });
   }
 }

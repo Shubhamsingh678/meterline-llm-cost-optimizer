@@ -51,7 +51,7 @@ describe("extractWorkload", () => {
     generateContent.mockResolvedValue({ text: goodJson });
     const result = await extractWorkload("10k support chats");
 
-    expect(result.requests).toBe(10000);
+    expect(result.workload.requests).toBe(10000);
     const config = generateContent.mock.calls[0][0].config;
     expect(config.maxOutputTokens).toBe(MAX_OUTPUT_TOKENS);
     expect(config.temperature).toBe(0);
@@ -95,6 +95,54 @@ describe("extractWorkload", () => {
     expect(error).toBeInstanceOf(Error);
     expect(error).not.toBeInstanceOf(UpstreamError);
     expect(generateContent).not.toHaveBeenCalled();
+  });
+
+  it("reports real token usage, counting thinking tokens as output", async () => {
+    generateContent.mockResolvedValue({
+      text: goodJson,
+      usageMetadata: {
+        promptTokenCount: 450,
+        candidatesTokenCount: 60,
+        thoughtsTokenCount: 140,
+      },
+    });
+    const result = await extractWorkload("x");
+    expect(result.usage).toEqual({ inputTokens: 450, outputTokens: 200 });
+  });
+
+  it("returns undefined usage when Gemini reports none", async () => {
+    generateContent.mockResolvedValue({ text: goodJson });
+    expect((await extractWorkload("x")).usage).toBeUndefined();
+  });
+
+  it("still reports usage when the answer fails validation (we were billed)", async () => {
+    generateContent.mockResolvedValue({
+      text: "not json",
+      usageMetadata: { promptTokenCount: 450, candidatesTokenCount: 10 },
+    });
+    await expect(extractWorkload("x")).rejects.toMatchObject({
+      usage: { inputTokens: 450, outputTokens: 10 },
+    });
+  });
+
+  it("still reports usage when the answer is empty (thinking used the budget)", async () => {
+    generateContent.mockResolvedValue({
+      text: "",
+      usageMetadata: {
+        promptTokenCount: 450,
+        candidatesTokenCount: 0,
+        thoughtsTokenCount: 1024,
+      },
+    });
+    await expect(extractWorkload("x")).rejects.toMatchObject({
+      usage: { inputTokens: 450, outputTokens: 1024 },
+    });
+  });
+
+  it("reports no usage when the request itself failed", async () => {
+    generateContent.mockRejectedValue(new Error("network down"));
+    const error = await extractWorkload("x").catch((e: unknown) => e);
+    expect((error as UpstreamError).usage).toBeUndefined();
   });
 
   it("maps a Gemini 429 to our 503", async () => {
