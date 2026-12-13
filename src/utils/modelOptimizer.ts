@@ -25,26 +25,31 @@ export function compareModels(
     {
       name: "GPT-6.2 Sol",
       provider: "OpenAI",
-      inputPrice: 1.00,
-      outputPrice: 5.00,
+      // Standard tier. See PRICING_SOURCES.md.
+      inputPrice: 2.0,
+      outputPrice: 10.0,
     },
     {
       name: "Gemini 3.8 Flash",
       provider: "Google",
+      // Introductory price, valid through Dec 31, 2026. See PRICING_SOURCES.md.
       inputPrice: 0.75,
       outputPrice: 3.75,
     },
     {
       name: "Mistral Small 4",
       provider: "Mistral",
+      // See PRICING_SOURCES.md.
       inputPrice: 0.15,
-      outputPrice: 0.60,
+      outputPrice: 0.6,
     },
     {
       name: "DeepSeek V4.1 Flash (off-peak)",
       provider: "DeepSeek",
+      // Off-peak only. Peak (01:00-04:00 & 06:00-10:00 UTC, Mon-Fri) is
+      // double: $0.30 / $1.20. See PRICING_SOURCES.md.
       inputPrice: 0.15,
-      outputPrice: 0.60,
+      outputPrice: 0.6,
     },
   ];
 
